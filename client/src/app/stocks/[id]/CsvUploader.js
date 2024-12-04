@@ -21,10 +21,19 @@ ChartJS.register(LineElement, PointElement, CategoryScale, LinearScale, Tooltip,
 const CsvUploader = () => {
     const [parsedData, setParsedData] = useState([]);
     const [headers, setHeaders] = useState([]);
+    const [ticker, setTicker] = useState([]);
 
     const handleFileUpload = (event) => {
         const file = event.target.files[0];
         if (!file) return;
+
+        // Extract the filename
+        const fileName = file.name;
+
+        // Extract the ticker from the filename (e.g., "BAJAJFINSV")
+        // const ticker = fileName.split('-')[2];
+        setTicker(fileName.split('-')[2]);
+        console.log("Ticker:", ticker);
 
         const reader = new FileReader();
 
@@ -148,7 +157,7 @@ const CsvUploader = () => {
             },
             title: {
                 display: true,
-                text: 'Date vs Close Value',
+                text: ticker,
             },
             tooltip: {
                 callbacks: {
@@ -176,7 +185,7 @@ const CsvUploader = () => {
 
             {parsedData.length > 0 ? (
                 <div>
-                    <h2 className="text-xl font-semibold mb-4">Himadri Spl Chem &#x2022; 1D &#x2022; NSE</h2>
+                    <h2 className="text-xl font-semibold mb-4">{ticker} &#x2022; NSE</h2>
                     <Line data={chartData} options={chartOptions} />
                 </div>
             ) :
