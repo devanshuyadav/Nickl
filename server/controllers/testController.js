@@ -1,7 +1,9 @@
 const puppeteer = require("puppeteer");
 
 const testResponse = async (req, res) => {
+    // const ticker = 'TATAMOTORS';
     const ticker = 'TATAMOTORS';
+    // const growwTicker = 'tata-motors-ltd';
     const growwTicker = 'tata-motors-ltd';
     const url = `https://groww.in/stocks/${growwTicker}`;
 
@@ -41,6 +43,5 @@ const testResponse = async (req, res) => {
 };
 
 module.exports = {
-    // userDetails,
     testResponse
 };

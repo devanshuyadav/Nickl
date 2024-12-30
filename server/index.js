@@ -1,36 +1,32 @@
 const express = require("express");
 const app = express();
 const cors = require("cors");
-// const mongoose = require("mongoose");
-// const dotenv = require("dotenv");
+const mongoose = require("mongoose");
+const dotenv = require("dotenv");
 const cookieParser = require("cookie-parser");
 const bodyParser = require("body-parser");
 
 const testRouter = require("./routes/testRoutes");
-// const userRouter = require("./routes/authRoutes");
-// const dashboardRouter = require("./routes/userDashboardRoutes");
-// const paymentRouter = require("./routes/paymentRoute");
-// const adminRouter = require("./routes/adminRoutes");
-// const eventRouter = require("./routes/eventRoutes");
-// const checkInRouter = require("./routes/checkInRoutes")
+const transactionRoutes = require("./routes/transactionRoutes");
 
-// dotenv.config();
-// console.log("in index - ", process.env.MONGO_ATLAS_URI);
-// // database url
-// mongoose
-//     .connect(process.env.MONGO_ATLAS_URI, {
-//         useNewUrlParser: true,
-//         useUnifiedTopology: true,
-//     })
-//     .then(() => { })
-//     .catch((err) => {
-//         console.log(err);
-//     });
-
-// require("./models/otpAuth");
+dotenv.config();
+require("./models/transaction");
 // require("./models/user");
 // require("./models/admin");
 // require("./models/event");
+
+// ------ MONGODB Connection start ------
+// console.log("in index - ", process.env.MONGODBURI);
+mongoose
+    .connect(process.env.MONGODBURI)
+    .then(() => {
+        console.log("Pinged deployment, successfully connected to MongoDB!");
+    })
+    .catch((err) => {
+        console.error("Error connecting to MongoDB:", err);
+    });
+
+// ------ MONGODB Connection end ------
 
 app.use(bodyParser.urlencoded({ extended: false }));
 app.use(bodyParser.json());
@@ -39,7 +35,7 @@ app.use(cookieParser());
 app.use(cors());
 
 app.use("/", testRouter);
-// app.use("/", paymentRouter);
+app.use("/", transactionRoutes);
 // app.use("/user", userRouter);
 // app.use("/user", dashboardRouter);
 // app.use("/", adminRouter);
@@ -50,6 +46,6 @@ app.get("/", (req, res) => {
 });
 
 app.listen(process.env.PORT || 5000, () => {
-    if (process.env.PORT) console.log(`🚀 Server Running on: http://localhost:${process.env.PORT}`);
-    else console.log(`🚀 Server Running on: http://localhost:5000`);
+    if (process.env.PORT) console.log(`🚀 Server on: http://localhost:${process.env.PORT}`);
+    else console.log(`🚀 Server on: http://localhost:5000`);
 });
