@@ -29,6 +29,25 @@ const addTransaction = async (req, res) => {
     }
 };
 
+// ADD multiple transactions at once
+const bulkInsertTransactions = async (req, res) => {
+    try {
+        const transactions = req.body; // Expecting an array of transaction objects
+        if (!Array.isArray(transactions)) {
+            return res.status(400).json({ message: "Input should be an array of transactions." });
+        }
+
+        const result = await Transaction.insertMany(transactions, { ordered: true });
+        res.status(201).json({
+            message: `${result.length} transactions inserted successfully.`,
+            transactions: result,
+        });
+    } catch (error) {
+        console.error("Error during bulk insert:", error.message);
+        res.status(500).json({ message: "Error inserting transactions in bulk.", error });
+    }
+};
+
 // GET ALL transactions
 const getAllTransactions = async (req, res) => {
     try {
@@ -91,6 +110,7 @@ const deleteTransaction = async (req, res) => {
 module.exports = {
     testTransactionResponse,
     addTransaction,
+    bulkInsertTransactions,
     getAllTransactions,
     getTransactionById,
     updateTransaction,
