@@ -8,9 +8,11 @@ const bodyParser = require("body-parser");
 
 const testRouter = require("./routes/testRoutes");
 const transactionRoutes = require("./routes/transactionRoutes");
+const stockDataRoutes = require("./routes/stockDataRoutes");
 
 dotenv.config();
 require("./models/transaction");
+require("./models/stockData");
 // require("./models/user");
 // require("./models/admin");
 // require("./models/event");
@@ -36,6 +38,7 @@ app.use(cors());
 
 app.use("/", testRouter);
 app.use("/", transactionRoutes);
+app.use("/", stockDataRoutes);
 // app.use("/user", userRouter);
 // app.use("/user", dashboardRouter);
 // app.use("/", adminRouter);
