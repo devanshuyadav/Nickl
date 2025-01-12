@@ -1,16 +1,20 @@
 import Image from "next/image";
+import Link from "next/link";
+
 // :/stocks
 export default function Page() {
     return (
         <div className="grid grid-rows-[20px_1fr_20px] min-h-screen p-8 sm:p-20 font-[family-name:var(--font-geist-sans)]">
             <main className="flex flex-col gap-8 row-start-2 items-center sm:items-start">
                 <div class="relative overflow-x-auto w-full shadow-md sm:rounded-lg">
-                    <table class="w-full text-sm text-left rtl:text-right text-gray-500 dark:text-gray-400">
-                        <caption class="p-5 text-lg font-semibold text-left rtl:text-right text-gray-900 bg-white dark:text-white dark:bg-gray-800">
+                    <table className="w-full text-sm text-left rtl:text-right text-zinc-500 dark:text-zinc-400">
+                        <caption className="p-5 text-lg font-semibold text-left rtl:text-right text-zinc-900 bg-zinc-50 dark:text-white dark:bg-zinc-800">
                             Stocks Dashboard
-                            <p class="mt-1 text-sm font-normal text-gray-500 dark:text-gray-400">A consolidated dashboard to keep track of all your stock holdings</p>
+                            <p className="mt-1 text-sm font-normal text-zinc-500 dark:text-zinc-400">A consolidated dashboard to keep track of all your stock holdings.{" "}
+                                <Link href="/transactions" className="font-medium text-green-600 dark:text-green-500 hover:underline">See all transactions</Link>.
+                            </p>
                         </caption>
-                        <thead class="text-xs text-gray-700 uppercase bg-gray-50 dark:bg-gray-700 dark:text-gray-400">
+                        <thead className="text-xs text-zinc-700 uppercase bg-zinc-100 dark:bg-zinc-700 dark:text-zinc-400">
                             <tr>
                                 <th scope="col" class="px-6 py-3">
                                     Stock name
@@ -34,7 +38,7 @@ export default function Page() {
                         </thead>
 
                         <tbody>
-                            <tr class="bg-white border-b dark:bg-gray-800 dark:border-gray-700 hover:bg-gray-50 dark:hover:bg-gray-600">
+                            <tr className="bg-zinc-50 border-b dark:bg-zinc-800 dark:border-zinc-700 hover:bg-zinc-50 dark:hover:bg-zinc-700">
                                 <th scope="row" class="px-6 py-4 font-medium text-gray-900 whitespace-nowrap dark:text-white">
                                     Tata Motors Ltd.
                                 </th>
@@ -55,7 +59,7 @@ export default function Page() {
                                 </td>
                             </tr>
 
-                            <tr class="bg-white border-b dark:bg-gray-800 dark:border-gray-700 hover:bg-gray-50 dark:hover:bg-gray-600">
+                            <tr className="bg-zinc-50 border-b dark:bg-zinc-800 dark:border-zinc-700 hover:bg-zinc-50 dark:hover:bg-zinc-700">
                                 <th scope="row" class="px-6 py-4 font-medium text-gray-900 whitespace-nowrap dark:text-white">
                                     Himadri Speciality Chemical Ltd
                                 </th>
@@ -76,7 +80,7 @@ export default function Page() {
                                 </td>
                             </tr>
 
-                            <tr class="bg-white border-b dark:bg-gray-800 dark:border-gray-700 hover:bg-gray-50 dark:hover:bg-gray-600">
+                            <tr className="bg-zinc-50 border-b dark:bg-zinc-800 dark:border-zinc-700 hover:bg-zinc-50 dark:hover:bg-zinc-700">
                                 <th scope="row" class="px-6 py-4 font-medium text-gray-900 whitespace-nowrap dark:text-white">
                                     Remedium Lifecare
                                 </th>
@@ -96,12 +100,9 @@ export default function Page() {
                                     <a href="#" class="font-medium text-red-600 dark:text-red-500 hover:underline">&#x2212;57.03&#x25;</a>
                                 </td>
                             </tr>
-
                         </tbody>
                     </table>
                 </div>
-
-
             </main>
         </div>
     );
