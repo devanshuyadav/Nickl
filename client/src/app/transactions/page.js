@@ -58,9 +58,9 @@ export default function Page() {
                         </div>
                     </div>
                 ) : transactions.length > 0 ? (
-                    <div class="relative overflow-x-auto w-full shadow-md sm:rounded-lg">
+                    <div className="relative overflow-x-auto w-full shadow-md sm:rounded-lg">
                         <div className="absolute right-1 top-4">
-                            <button type="button" onClick={fetchTransactions} className="bg-zinc-100 rounded-md px-5 py-2.5 me-2 mb-2 dark:bg-zinc-700">Refresh</button>
+                            <button type="button" onClick={fetchTransactions} className="text-sm bg-zinc-100 rounded-md px-5 py-2.5 me-2 mb-2 dark:bg-zinc-700">Refresh</button>
                         </div>
                         <table className="w-full text-sm text-left rtl:text-right text-zinc-500 dark:text-zinc-400">
                             <caption className="p-5 text-lg font-semibold text-left rtl:text-right text-zinc-900 bg-zinc-50 dark:text-white dark:bg-zinc-800">
