@@ -45,7 +45,7 @@ app.use("/", stockDataRoutes);
 // app.use("/", eventRouter);
 
 app.get("/", (req, res) => {
-    res.send("Beep Boop! Hello from Nickl Server.");
+    res.send("Beep Boop! This is Nickl Server. I'm listening.");
 });
 
 app.listen(process.env.PORT || 5000, () => {
