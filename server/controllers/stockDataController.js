@@ -54,6 +54,16 @@ const addOrUpdateHistoricalData = async (req, res) => {
     }
 };
 
+const getAllStockData = async (req, res) => {
+    try {
+        const allStockData = await StockData.find();
+        res.status(200).json(allStockData);
+    } catch (error) {
+        res.status(500).json({ message: "Error getting all of StockData.", error });
+    }
+}
+
+
 const getStockDataByTicker = async (req, res) => {
     var { ticker } = req.params;
     ticker = ticker.toUpperCase(); // to ensure case-validation
@@ -74,5 +84,6 @@ const getStockDataByTicker = async (req, res) => {
 
 module.exports = {
     addOrUpdateHistoricalData,
+    getAllStockData,
     getStockDataByTicker
 };
