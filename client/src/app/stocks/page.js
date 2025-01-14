@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useState, useEffect } from "react";
 
 export default function StocksDataPage() {
@@ -39,7 +40,7 @@ export default function StocksDataPage() {
                         <caption className="p-5 text-lg font-semibold text-left rtl:text-right text-zinc-900 bg-zinc-50 dark:text-white dark:bg-zinc-800">
                             All Stock Data - Historical data
                             <p className="mt-1 text-sm font-normal text-zinc-500 dark:text-zinc-400">Fetch all historical data for all stored ticker.{" "}
-                                {/* <Link href="/transactions" className="font-medium text-green-600 dark:text-green-500 hover:underline">See all transactions</Link>. */}
+                                <Link href="/stocks/upload" className="font-medium text-green-600 dark:text-green-500 hover:underline">Add/Update Stock Data</Link>.
                             </p>
                         </caption>
                         <thead className="text-xs text-zinc-700 uppercase bg-zinc-100 dark:bg-zinc-700 dark:text-zinc-400">
