@@ -2,48 +2,113 @@
 
 import Link from "next/link";
 import { useState } from "react";
+import Papa, { parse } from "papaparse";
 
 export default function UploadStockDataPage() {
-    // #### CUSTOM FILE UPLOAD
     const [customFile, setCustomFile] = useState(null);
-    const [customUploadStatus, setCustomUploadStatus] = useState("");
-    const [customUploadLoading, setCustomUploadLoading] = useState(false);
+    const [nseFile, setNseFile] = useState(null);
+    const [ticker, setTicker] = useState("");
 
-    // Handle Custom file input change
-    const handleFileChange = (event) => {
-        setCustomFile(event.target.files[0]);
-        setCustomUploadStatus("");
+    const [uploadStatus, setUploadStatus] = useState({ custom: "", nse: "" });
+    const [loading, setLoading] = useState({ custom: false, nse: false });
+
+    // Handle file input changes
+    const handleFileChange = (event, fileType) => {
+        const file = event.target.files[0];
+        if (fileType === "custom") {
+            setCustomFile(file);
+            setUploadStatus({ ...uploadStatus, custom: "" });
+        } else if (fileType === "nse") {
+            setNseFile(file);
+            setUploadStatus({ ...uploadStatus, nse: "" });
+        }
     };
 
     // Upload custom file's stock data to the server
     const handleCustomUpload = async () => {
         if (!customFile) {
-            setCustomUploadStatus("Please select a file before uploading.");
+            setUploadStatus({ ...uploadStatus, custom: "eeehhhh File not found!" });
             return;
         }
-        const formData = new FormData();
-        formData.append("file", customFile);
-        setCustomUploadLoading(true);
-        setCustomUploadStatus("");
+
+        setLoading({ ...loading, custom: true });
         try {
-            const response = await fetch("http://localhost:3000/stocks/upload", {
+            const formData = new FormData();
+            formData.append("file", customFile);
+            const URL = `${process.env.NEXT_PUBLIC_SERVER}/stocks/upload`;
+            const response = await fetch(URL, {
                 method: "POST",
                 body: formData,
             });
             if (!response.ok) { throw new Error("Failed to upload custom file."); }
-            const data = await response.json();
-            setCustomUploadStatus(`Custom File uploaded: ${data.message || "Success"}`);
+            setUploadStatus({ ...uploadStatus, custom: "Sheeeshhhhh Uploaded!" });
         } catch (error) {
-            setCustomUploadStatus(`Error custom uploading file: ${error.message}`);
+            console.error("Error uploading custom file:", error);
+            setUploadStatus({ ...uploadStatus, custom: `Error uploading custom file: ${error.message}` })
         } finally {
-            setCustomUploadLoading(false);
+            setLoading({ ...loading, custom: false });
         }
     };
 
-    // #### NSE FILE UPLOAD
-    const [nseFile, setNseFile] = useState("");
-    const [nseUploadStatus, setNseUploadStatus] = useState("");
-    const [nseUploadLoading, setNseUploadLoading] = useState("");
+    // Upload custom file's stock data to the server
+    const handleNSEUpload = async () => {
+        if (!ticker) {
+            setUploadStatus({ ...uploadStatus, nse: "eeehhhh ticker not found!" }); return;
+        }
+        if (!nseFile) {
+            setUploadStatus({ ...uploadStatus, nse: "eeehhhh File not found!" }); return;
+        }
+
+        setLoading({ ...loading, nse: true });
+        try {
+            const fileContent = await nseFile.text();
+            const parsedData = Papa.parse(fileContent, { header: true });
+
+            parsedData.data.forEach(row => {
+                const trimmedRow = Object.fromEntries(
+                    Object.entries(row).map(([key, value]) => [key.trim(), value])
+                );
+            })
+
+            // Extract and validate the data
+            const extractedData = parsedData.data
+                .map((row) => {
+                    const trimmedRow = Object.fromEntries(
+                        Object.entries(row).map(([key, value]) => [key.trim(), value])
+                    );
+                    return {
+                        date: trimmedRow.Date,
+                        price: parseFloat(trimmedRow.close),
+                        ticker,
+                    };
+                })
+                .filter((row) => row.date && row.price && !isNaN(row.price)); // Ensure only valid rows are uploaded
+
+            if (!extractedData.length) {
+                throw new Error("No valid data found in the file.");
+            }
+
+            // console.log("Payload data to send:", extractedData);
+            // console.log(JSON.stringify({ type: "nse", data: extractedData }));
+
+            const URL = `${process.env.NEXT_PUBLIC_SERVER}/stocks/upload`;
+            const payload = { type: "nse", data: extractedData };
+            // console.log("Full payload:", JSON.stringify(payload));
+
+            const response = await fetch(URL, {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify(payload),
+            });
+            if (!response.ok) { throw new Error("Failed to upload NSE file."); }
+            setUploadStatus({ ...uploadStatus, nse: "Dammmmnnn Uploaded!" });
+        } catch (error) {
+            console.error("Error uploading NSE file:", error);
+            setUploadStatus({ ...uploadStatus, nse: `Error uploading NSE file: ${error.message}` })
+        } finally {
+            setLoading({ ...loading, nse: false });
+        }
+    };
 
     return (
         <div className="grid grid-rows-[20px_1fr_20px] min-h-screen p-8 sm:p-20 font-[family-name:var(--font-geist-sans)]">
@@ -57,78 +122,56 @@ export default function UploadStockDataPage() {
                             </p>
                         </caption>
                         <tbody>
-                            {customUploadLoading ? (
-                                <tr>
-                                    <td colSpan="3" className="text-center py-4">
-                                        <div className="text-center w-full">
-                                            <div role="status">
-                                                <svg aria-hidden="true" className="inline w-8 h-8 text-zinc-200 animate-spin dark:text-zinc-600 fill-green-600" viewBox="0 0 100 101" fill="none" xmlns="http://www.w3.org/2000/svg">
-                                                    <path d="M100 50.5908C100 78.2051 77.6142 100.591 50 100.591C22.3858 100.591 0 78.2051 0 50.5908C0 22.9766 22.3858 0.59082 50 0.59082C77.6142 0.59082 100 22.9766 100 50.5908ZM9.08144 50.5908C9.08144 73.1895 27.4013 91.5094 50 91.5094C72.5987 91.5094 90.9186 73.1895 90.9186 50.5908C90.9186 27.9921 72.5987 9.67226 50 9.67226C27.4013 9.67226 9.08144 27.9921 9.08144 50.5908Z" fill="currentColor" />
-                                                    <path d="M93.9676 39.0409C96.393 38.4038 97.8624 35.9116 97.0079 33.5539C95.2932 28.8227 92.871 24.3692 89.8167 20.348C85.8452 15.1192 80.8826 10.7238 75.2124 7.41289C69.5422 4.10194 63.2754 1.94025 56.7698 1.05124C51.7666 0.367541 46.6976 0.446843 41.7345 1.27873C39.2613 1.69328 37.813 4.19778 38.4501 6.62326C39.0873 9.04874 41.5694 10.4717 44.0505 10.1071C47.8511 9.54855 51.7191 9.52689 55.5402 10.0491C60.8642 10.7766 65.9928 12.5457 70.6331 15.2552C75.2735 17.9648 79.3347 21.5619 82.5849 25.841C84.9175 28.9121 86.7997 32.2913 88.1811 35.8758C89.083 38.2158 91.5421 39.6781 93.9676 39.0409Z" fill="currentFill" />
-                                                </svg>
-                                                <span className="sr-only">Loading...</span>
-                                            </div>
-                                        </div>
-                                    </td>
-                                </tr>
-                            ) : (
-                                <tr className="bg-zinc-50 border-b dark:bg-zinc-800 dark:border-zinc-700 hover:bg-zinc-50 dark:hover:bg-zinc-700">
-                                    <td className="px-6 py-4 font-medium text-gray-900 whitespace-nowrap dark:text-white">
-                                        Custom upload
-                                    </td>
-                                    <td className="px-6 py-4 font-medium text-gray-900 whitespace-nowrap dark:text-white">
-                                        <input type="file" accept=".json,.csv" className="file-input"
-                                            onChange={handleFileChange}
-                                        />
-                                    </td>
-                                    <td className="px-6 py-4">
-                                        <button className="px-4 py-2 bg-blue-500 text-white rounded hover:bg-blue-600 disabled:opacity-50"
-                                            onClick={handleCustomUpload}
-                                            disabled={customUploadLoading}
-                                        >
-                                            {customUploadLoading ? "Uploading..." : "Upload"}
-                                        </button></td>
-                                    <td className="px-6 py-4">
-                                        {customUploadStatus && <p className="text-center">{customUploadStatus}</p>}
-                                    </td>
-                                </tr>
-                            )}
-                            {nseUploadLoading ? (
-                                <tr>
-                                    <td colSpan="3" className="text-center py-4">
-                                        <div className="text-center w-full">
-                                            <div role="status">
-                                                <svg aria-hidden="true" className="inline w-8 h-8 text-zinc-200 animate-spin dark:text-zinc-600 fill-green-600" viewBox="0 0 100 101" fill="none" xmlns="http://www.w3.org/2000/svg">
-                                                    <path d="M100 50.5908C100 78.2051 77.6142 100.591 50 100.591C22.3858 100.591 0 78.2051 0 50.5908C0 22.9766 22.3858 0.59082 50 0.59082C77.6142 0.59082 100 22.9766 100 50.5908ZM9.08144 50.5908C9.08144 73.1895 27.4013 91.5094 50 91.5094C72.5987 91.5094 90.9186 73.1895 90.9186 50.5908C90.9186 27.9921 72.5987 9.67226 50 9.67226C27.4013 9.67226 9.08144 27.9921 9.08144 50.5908Z" fill="currentColor" />
-                                                    <path d="M93.9676 39.0409C96.393 38.4038 97.8624 35.9116 97.0079 33.5539C95.2932 28.8227 92.871 24.3692 89.8167 20.348C85.8452 15.1192 80.8826 10.7238 75.2124 7.41289C69.5422 4.10194 63.2754 1.94025 56.7698 1.05124C51.7666 0.367541 46.6976 0.446843 41.7345 1.27873C39.2613 1.69328 37.813 4.19778 38.4501 6.62326C39.0873 9.04874 41.5694 10.4717 44.0505 10.1071C47.8511 9.54855 51.7191 9.52689 55.5402 10.0491C60.8642 10.7766 65.9928 12.5457 70.6331 15.2552C75.2735 17.9648 79.3347 21.5619 82.5849 25.841C84.9175 28.9121 86.7997 32.2913 88.1811 35.8758C89.083 38.2158 91.5421 39.6781 93.9676 39.0409Z" fill="currentFill" />
-                                                </svg>
-                                                <span className="sr-only">Loading...</span>
-                                            </div>
-                                        </div>
-                                    </td>
-                                </tr>
-                            ) : (
-                                <tr className="bg-zinc-50 border-b dark:bg-zinc-800 dark:border-zinc-700 hover:bg-zinc-50 dark:hover:bg-zinc-700">
-                                    <td className="px-6 py-4 font-medium text-gray-900 whitespace-nowrap dark:text-white">
-                                        NSE Stock Data CSV upload
-                                    </td>
-                                    <td className="px-6 py-4 font-medium text-gray-900 whitespace-nowrap dark:text-white">
-                                        <input type="file" accept=".json,.csv" className="file-input"
-                                            onChange={handleFileChange}
-                                        />
-                                    </td>
-                                    <td className="px-6 py-4">
-                                        <button className="px-4 py-2 bg-blue-500 text-white rounded hover:bg-blue-600 disabled:opacity-50"
-                                            onClick={handleCustomUpload}
-                                            disabled={customUploadLoading}
-                                        >
-                                            {customUploadLoading ? "Uploading..." : "Upload"}
-                                        </button></td>
-                                    <td className="px-6 py-4">
-                                        {nseUploadStatus && <p className="text-center">{nseUploadStatus}</p>}
-                                    </td>
-                                </tr>
-                            )}
+                            {/* Custom File Upload */}
+                            <tr className="bg-zinc-50 border-b dark:bg-zinc-800 dark:border-zinc-700 hover:bg-zinc-50 dark:hover:bg-zinc-700">
+                                <td className="px-6 py-4 font-medium text-gray-900 whitespace-nowrap dark:text-white">
+                                    Custom CSV File upload
+                                </td>
+                                <td className="px-6 py-4 font-medium text-gray-900 whitespace-nowrap dark:text-white">
+                                    <input type="file" accept=".csv" className="file-input"
+                                        onChange={(e) => handleFileChange(e, "custom")}
+                                    />
+                                </td>
+                                <td className="px-6 py-4">
+                                    <button className="px-4 py-2 bg-blue-500 text-white rounded hover:bg-blue-600 disabled:opacity-50"
+                                        onClick={handleCustomUpload}
+                                        disabled={loading.custom}
+                                    >
+                                        {loading.custom ? "Uploading..." : "Upload"}
+                                    </button></td>
+                                <td className="px-6 py-4">
+                                    {uploadStatus.custom && <p className="italic">{uploadStatus.custom}</p>}
+                                </td>
+                            </tr>
+
+                            {/* NSE file upload */}
+                            <tr className="bg-zinc-50 border-b dark:bg-zinc-800 dark:border-zinc-700 hover:bg-zinc-50 dark:hover:bg-zinc-700">
+                                <td className="px-6 py-4 font-medium text-gray-900 whitespace-nowrap dark:text-white">
+                                    NSE Historical Data CSV upload
+                                </td>
+                                <td className="px-6 py-4 font-medium text-gray-900 whitespace-nowrap dark:text-white">
+                                    <input type="file" accept=".csv" className="file-input"
+                                        onChange={(e) => handleFileChange(e, "nse")}
+                                    />
+                                    <input
+                                        type="text"
+                                        placeholder="Enter Ticker"
+                                        value={ticker}
+                                        onChange={(e) => setTicker(e.target.value)}
+                                        className="mt-2 px-2 py-1 border rounded"
+                                    />
+                                </td>
+                                <td className="px-6 py-4">
+                                    <button className="px-4 py-2 bg-blue-500 text-white rounded hover:bg-blue-600 disabled:opacity-50"
+                                        onClick={handleNSEUpload}
+                                        disabled={loading.nse}
+                                    >
+                                        {loading.nse ? "Uploading..." : "Upload"}
+                                    </button></td>
+                                <td className="px-6 py-4">
+                                    {uploadStatus.nse && <p className="italic">{uploadStatus.nse}</p>}
+                                </td>
+                            </tr>
                         </tbody>
                     </table>
                 </div>
