@@ -10,7 +10,6 @@ const addOrUpdateHistoricalData = async (req, res) => {
     try {
         const stockDataMap = new Map();
 
-
         if (type === "nse" && data) {
             // console.log("IN nse");
 
@@ -18,11 +17,8 @@ const addOrUpdateHistoricalData = async (req, res) => {
             // const parsedData = JSON.parse(data);
             // console.log("parsedData", parsedData);
 
-
             data.forEach(({ ticker, date, price }) => {
-                if (!ticker || !date || !price) {
-                    throw new Error("Invalid data format. Missing required fields.");
-                }
+                if (!ticker || !date || !price) { throw new Error("Invalid data format. Missing required fields."); }
 
                 if (!stockDataMap.has(ticker)) {
                     // console.log("has ticker")
@@ -36,9 +32,7 @@ const addOrUpdateHistoricalData = async (req, res) => {
         } else {
             const filePath = req.file?.path;
 
-            if (!filePath) {
-                return res.status(400).json({ message: "No file uploaded." });
-            }
+            if (!filePath) { return res.status(400).json({ message: "No file uploaded." }); }
 
             // Process the uploaded CSV file (for custom file)
             await new Promise((resolve, reject) => {
@@ -68,7 +62,6 @@ const addOrUpdateHistoricalData = async (req, res) => {
 
         // Update each ticker in the database
         for (const [ticker, historicalData] of stockDataMap) {
-
             // console.log("inside the for loop");
             // console.log("Ticker:", ticker);
             // console.log("Historical Data:", historicalData);
@@ -83,7 +76,7 @@ const addOrUpdateHistoricalData = async (req, res) => {
                 // console.log("Updated Document:", updatedDocument);
 
                 // TEMP: Read after write
-                const verification = await StockData.findOne({ ticker });
+                // const verification = await StockData.findOne({ ticker });
                 // console.log("Verified Data from DB:", verification);
 
             } catch (error) {

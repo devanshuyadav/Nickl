@@ -12,7 +12,7 @@ export default function Page() {
         setLoading(true);
         try {
             await delay(1000);
-            const URL = `${process.env.NEXT_PUBLIC_SERVER}/transaction`;
+            const URL = `${process.env.NEXT_PUBLIC_SERVER}/transactions`;
             console.log(URL);
             const response = await fetch(URL);
             const data = await response.json();
@@ -28,7 +28,7 @@ export default function Page() {
     // Method to delete a transaction
     const deleteTransaction = async (id) => {
         try {
-            const URL = `${process.env.NEXT_PUBLIC_SERVER}/transaction/${id}`;
+            const URL = `${process.env.NEXT_PUBLIC_SERVER}/transactions/${id}`;
             console.log(URL);
             const response = await fetch(URL, {
                 method: "DELETE",
@@ -46,8 +46,7 @@ export default function Page() {
     return (
         <div className="grid grid-rows-[20px_1fr_20px] min-h-screen p-8 sm:p-20 font-[family-name:var(--font-geist-sans)]">
             <main className="flex flex-col gap-8 row-start-2 items-center sm:items-start w-full">
-
-                {loading ? (
+                {loading && (
                     <div className="text-center w-full">
                         <div role="status">
                             <svg aria-hidden="true" className="inline w-8 h-8 text-zinc-200 animate-spin dark:text-zinc-600 fill-green-600" viewBox="0 0 100 101" fill="none" xmlns="http://www.w3.org/2000/svg">
@@ -57,42 +56,45 @@ export default function Page() {
                             <span className="sr-only">Loading...</span>
                         </div>
                     </div>
-                ) : transactions.length > 0 ? (
-                    <div className="relative overflow-x-auto w-full shadow-md sm:rounded-lg">
-                        <div className="absolute right-1 top-4">
-                            <button type="button" onClick={fetchTransactions} className="text-sm bg-zinc-100 rounded-md px-5 py-2.5 me-2 mb-2 dark:bg-zinc-700">Refresh</button>
-                        </div>
-                        <table className="w-full text-sm text-left rtl:text-right text-zinc-500 dark:text-zinc-400">
-                            <caption className="p-5 text-lg font-semibold text-left rtl:text-right text-zinc-900 bg-zinc-50 dark:text-white dark:bg-zinc-800">
-                                Transactions
-                                <p className="mt-1 text-sm font-normal text-zinc-500 dark:text-zinc-400">A list of all your transactions made in{" "}
-                                    <Link href="/portfolio" className="font-medium text-green-600 dark:text-green-500 hover:underline">Portfolio</Link>.
-                                </p>
-                            </caption>
-                            <thead className="text-xs text-zinc-700 uppercase bg-zinc-100 dark:bg-zinc-700 dark:text-zinc-400">
-                                <tr>
-                                    <th scope="col" className="px-6 py-3">
-                                        Date
-                                    </th>
-                                    <th scope="col" className="px-6 py-3">
-                                        Ticker
-                                    </th>
-                                    <th scope="col" className="px-6 py-3">
-                                        Price
-                                    </th>
-                                    <th scope="col" className="px-6 py-3">
-                                        Type
-                                    </th>
-                                    <th scope="col" className="px-6 py-3">
-                                        Quantity
-                                    </th>
-                                    <th scope="col" className="px-6 py-3">
-                                        Actions
-                                    </th>
-                                </tr>
-                            </thead>
-                            <tbody>
-                                {transactions.map((transaction, index) => (
+                )}
+                <div className="relative overflow-x-auto w-full shadow-md sm:rounded-lg">
+                    <div className="absolute right-1 top-4">
+                        <button type="button" onClick={fetchTransactions} className="text-sm bg-zinc-100 rounded-md px-5 py-2.5 me-2 mb-2 dark:bg-zinc-700">Refresh</button>
+                    </div>
+                    <table className="w-full text-sm text-left rtl:text-right text-zinc-500 dark:text-zinc-400">
+                        <caption className="p-5 text-lg font-semibold text-left rtl:text-right text-zinc-900 bg-zinc-50 dark:text-white dark:bg-zinc-800">
+                            Transactions
+                            <p className="mt-1 text-sm font-normal text-zinc-500 dark:text-zinc-400">A list of all your transactions made in{" "}
+                                <Link href="/portfolio" className="font-medium text-green-600 dark:text-green-500 hover:underline">Portfolio</Link>.
+                                Follow this link to {" "}
+                                <Link href="/transactions/upload" className="font-medium text-green-600 dark:text-green-500 hover:underline">Add/Update Transactions</Link>.
+                            </p>
+                        </caption>
+                        <thead className="text-xs text-zinc-700 uppercase bg-zinc-100 dark:bg-zinc-700 dark:text-zinc-400">
+                            <tr>
+                                <th scope="col" className="px-6 py-3">
+                                    Date
+                                </th>
+                                <th scope="col" className="px-6 py-3">
+                                    Ticker
+                                </th>
+                                <th scope="col" className="px-6 py-3">
+                                    Price
+                                </th>
+                                <th scope="col" className="px-6 py-3">
+                                    Type
+                                </th>
+                                <th scope="col" className="px-6 py-3">
+                                    Quantity
+                                </th>
+                                <th scope="col" className="px-6 py-3">
+                                    Actions
+                                </th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {!loading && transactions.length > 0 ? (
+                                transactions.map((transaction, index) => (
                                     <tr key={index} className="bg-zinc-50 border-b dark:bg-zinc-800 dark:border-zinc-700 hover:bg-zinc-50 dark:hover:bg-zinc-700">
                                         <th scope="row" className="px-6 py-4 font-medium text-zinc-900 whitespace-nowrap dark:text-white">
                                             {new Date(transaction.date).toLocaleDateString()}
@@ -113,11 +115,22 @@ export default function Page() {
                                             <button onClick={() => deleteTransaction(transaction._id)}>&times; delete</button>
                                         </td>
                                     </tr>
-                                ))}
-                            </tbody>
-                        </table>
-                    </div>
-                ) : (<p>No transactions found.</p>)}
+                                ))
+                            ) : (
+                                <tr className="bg-zinc-50 border-b dark:bg-zinc-800 dark:border-zinc-700 hover:bg-zinc-50 dark:hover:bg-zinc-700">
+                                    <th scope="row" className="px-6 py-4 font-medium text-zinc-900 whitespace-nowrap dark:text-white">
+                                        No Transactions found.
+                                    </th>
+                                    <td className="px-6 py-4"></td>
+                                    <td className="px-6 py-4"></td>
+                                    <td className="px-6 py-4"></td>
+                                    <td className="px-6 py-4"></td>
+                                    <td className="hover:text-red-500 px-4 py-2"></td>
+                                </tr>
+                            )}
+                        </tbody>
+                    </table>
+                </div>
             </main>
         </div>
     );

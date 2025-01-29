@@ -1,4 +1,7 @@
+const fs = require("fs");
+const csv = require("csv-parser");
 const Transaction = require("../models/transaction");
+const dayjs = require("dayjs");
 
 // Test connection Endpoint
 const testTransactionResponse = async (req, res) => {
@@ -30,21 +33,65 @@ const addTransaction = async (req, res) => {
 };
 
 // ADD multiple transactions at once
-const bulkInsertTransactions = async (req, res) => {
+const uploadBulkTransactions = async (req, res) => {
+    console.log("uploading bulk in server");
+
     try {
-        const transactions = req.body; // Expecting an array of transaction objects
-        if (!Array.isArray(transactions)) {
-            return res.status(400).json({ message: "Input should be an array of transactions." });
-        }
+        const filePath = req.file?.path;
+        // console.log(filePath);
+
+        if (!filePath) { return res.status(400).json({ message: "No file uploaded." }); }
+
+        const transactions = [];
+        await new Promise((resolve, reject) => {
+            fs.createReadStream(filePath)
+                .pipe(csv())
+                .on("data", (row) => {
+                    const { date, ticker, price, transactionType, quantity } = row;
+                    if (!date || !ticker || !price || !transactionType || !quantity) {
+                        reject(new Error("Invalid CSV format. Missing required fields."));
+                    }
+                    // console.log(date);
+                    // console.log(ticker);
+                    // console.log(price);
+                    // console.log(transactionType);
+                    // console.log(quantity);
+
+                    // Convert date format
+                    const parsedDate = dayjs(date, "DD-MM-YYYY").toDate();
+                    // console.log(parsedDate);
+
+                    if (!parsedDate || isNaN(parsedDate.getTime())) {
+                        reject(new Error(`Invalid date format: ${date}`));
+                    }
+
+                    transactions.push({
+                        date: parsedDate,
+                        ticker,
+                        price: parseFloat(price),
+                        transactionType,
+                        quantity: parseInt(quantity, 10),
+                    });
+                })
+                .on("end", resolve)
+                .on("error", reject);
+        });
+
+        // Save transactions to DB
+        // console.log(transactions);
 
         const result = await Transaction.insertMany(transactions, { ordered: true });
+
+        // Cleanup
+        fs.unlinkSync(filePath);
+
         res.status(201).json({
-            message: `${result.length} transactions inserted successfully.`,
+            message: `${result.length} transactions uploaded successfully.`,
             transactions: result,
         });
     } catch (error) {
-        console.error("Error during bulk insert:", error.message);
-        res.status(500).json({ message: "Error inserting transactions in bulk.", error });
+        console.error("Error during bulk upload:", error.message);
+        res.status(500).json({ message: "Error uploading transactions in bulk.", error });
     }
 };
 
@@ -110,7 +157,7 @@ const deleteTransaction = async (req, res) => {
 module.exports = {
     testTransactionResponse,
     addTransaction,
-    bulkInsertTransactions,
+    uploadBulkTransactions,
     getAllTransactions,
     getTransactionById,
     updateTransaction,
