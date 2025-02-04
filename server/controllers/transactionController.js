@@ -2,6 +2,8 @@ const fs = require("fs");
 const csv = require("csv-parser");
 const Transaction = require("../models/transaction");
 const dayjs = require("dayjs");
+const customParseFormat = require("dayjs/plugin/customParseFormat");
+dayjs.extend(customParseFormat);
 
 // Test connection Endpoint
 const testTransactionResponse = async (req, res) => {
@@ -47,19 +49,25 @@ const uploadBulkTransactions = async (req, res) => {
             fs.createReadStream(filePath)
                 .pipe(csv())
                 .on("data", (row) => {
-                    const { date, ticker, price, transactionType, quantity } = row;
+                    // Trim keys to remove hidden spaces
+                    const trimmedRow = Object.fromEntries(
+                        Object.entries(row).map(([key, value]) => [key.trim(), value])
+                    );
+
+                    console.log("Raw Row:", row);
+                    console.log("Trimmed Row:", trimmedRow);
+
+                    const { date, ticker, price, transactionType, quantity } = trimmedRow;
+
+                    console.log("Parsed Fields:", { date, ticker, price, transactionType, quantity });
+
                     if (!date || !ticker || !price || !transactionType || !quantity) {
                         reject(new Error("Invalid CSV format. Missing required fields."));
                     }
-                    // console.log(date);
-                    // console.log(ticker);
-                    // console.log(price);
-                    // console.log(transactionType);
-                    // console.log(quantity);
 
-                    // Convert date format
-                    const parsedDate = dayjs(date, "DD-MM-YYYY").toDate();
-                    // console.log(parsedDate);
+                    // Convert date
+                    // const parsedDate = dayjs(date, "DD-MM-YYYY").toDate();
+                    const parsedDate = dayjs(date, "DD-MM-YYYY", true).toDate();
 
                     if (!parsedDate || isNaN(parsedDate.getTime())) {
                         reject(new Error(`Invalid date format: ${date}`));
@@ -73,7 +81,10 @@ const uploadBulkTransactions = async (req, res) => {
                         quantity: parseInt(quantity, 10),
                     });
                 })
-                .on("end", resolve)
+                .on("end", () => {
+                    console.log("✅ Successfully parsed CSV data. Preparing to insert into DB...");
+                    resolve();
+                })
                 .on("error", reject);
         });
 
@@ -81,6 +92,7 @@ const uploadBulkTransactions = async (req, res) => {
         // console.log(transactions);
 
         const result = await Transaction.insertMany(transactions, { ordered: true });
+        console.log(`✅ Successfully inserted ${result.length} transactions into the database.`);
 
         // Cleanup
         fs.unlinkSync(filePath);
