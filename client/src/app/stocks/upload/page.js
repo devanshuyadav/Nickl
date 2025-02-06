@@ -64,10 +64,14 @@ export default function UploadStockDataPage() {
             const fileContent = await nseFile.text();
             const parsedData = Papa.parse(fileContent, { header: true });
 
+            console.log("parsedData", parsedData);
+
             parsedData.data.forEach(row => {
                 const trimmedRow = Object.fromEntries(
                     Object.entries(row).map(([key, value]) => [key.trim(), value])
                 );
+                console.log("trimmedRow", trimmedRow);
+
             })
 
             // Extract and validate the data
@@ -76,24 +80,30 @@ export default function UploadStockDataPage() {
                     const trimmedRow = Object.fromEntries(
                         Object.entries(row).map(([key, value]) => [key.trim(), value])
                     );
+
+                    if (Object.keys(trimmedRow).length < 2) {
+                        console.warn("Skipping row with insufficient data:", trimmedRow);
+                        return null;
+                    }
+
                     return {
-                        date: trimmedRow.Date,
-                        price: parseFloat(trimmedRow.close),
+                        date: trimmedRow.Date?.trim(),
+                        price: trimmedRow.close ? parseFloat(trimmedRow.close.replace(/,/g, '')) : NaN,
                         ticker,
                     };
                 })
-                .filter((row) => row.date && row.price && !isNaN(row.price)); // Ensure only valid rows are uploaded
+                .filter((row) => row && row.date && row.price && !isNaN(row.price)); // Ensure only valid rows
 
             if (!extractedData.length) {
                 throw new Error("No valid data found in the file.");
             }
 
-            // console.log("Payload data to send:", extractedData);
+            console.log("Payload data to send:", extractedData);
             // console.log(JSON.stringify({ type: "nse", data: extractedData }));
 
             const URL = `${process.env.NEXT_PUBLIC_SERVER}/stocks/upload`;
             const payload = { type: "nse", data: extractedData };
-            // console.log("Full payload:", JSON.stringify(payload));
+            console.log("Full payload:", JSON.stringify(payload));
 
             const response = await fetch(URL, {
                 method: "POST",

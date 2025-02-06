@@ -64,6 +64,9 @@ export default function Page() {
             const latestStock = stockData.find((stock) => stock.ticker === ticker);
             console.log("latestStock", latestStock);
 
+            console.log(ticker, latestStock)
+            console.log(latestStock.historicalData)
+
             if (latestStock && latestStock.historicalData) {
                 const latestDate = Object.keys(latestStock.historicalData).sort().pop(); // Get the latest date
                 var currentPrice = latestStock.historicalData[latestDate]; // Get the latest price
@@ -96,6 +99,7 @@ export default function Page() {
                 currentAmount,
                 currentReturn,
                 currentReturnPercentage,
+                currentPrice,
                 unrealizedProfit,
                 realizedProfit: portfolioMap[ticker].realizedProfit,
             };
@@ -119,6 +123,9 @@ export default function Page() {
                                     Ticker
                                 </th>
                                 <th scope="col" className="px-6 py-3">
+                                    Current Price
+                                </th>
+                                <th scope="col" className="px-6 py-3">
                                     Invested Amount
                                 </th>
                                 <th scope="col" className="px-6 py-3">
@@ -140,9 +147,10 @@ export default function Page() {
                         </thead>
 
                         <tbody>
-                            {portfolio.map(({ ticker, investedAmount, currentAmount, currentReturn, currentReturnPercentage, unrealizedProfit, realizedProfit }) => (
+                            {portfolio.map(({ ticker, investedAmount, currentAmount, currentReturn, currentReturnPercentage, currentPrice, unrealizedProfit, realizedProfit }) => (
                                 <tr key={ticker} className="border">
                                     <td className="border p-2">{ticker}</td>
+                                    <td className="border p-2">{currentPrice}</td>
                                     <td className="border p-2">{investedAmount.toFixed(2)}</td>
                                     <td className="border p-2">{currentAmount.toFixed(2)}</td>
                                     <td className="border p-2">{currentReturn.toFixed(2)}</td>

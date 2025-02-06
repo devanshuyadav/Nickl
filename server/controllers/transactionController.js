@@ -47,7 +47,7 @@ const uploadBulkTransactions = async (req, res) => {
         const transactions = [];
         await new Promise((resolve, reject) => {
             fs.createReadStream(filePath)
-                .pipe(csv())
+                .pipe(csv({ separator: ',', skipLinesWithError: true }))
                 .on("data", (row) => {
                     // Trim keys to remove hidden spaces
                     const trimmedRow = Object.fromEntries(
@@ -56,8 +56,9 @@ const uploadBulkTransactions = async (req, res) => {
 
                     console.log("Raw Row:", row);
                     console.log("Trimmed Row:", trimmedRow);
+                    const price = parseFloat(trimmedRow.price.replace(/,/g, ''));
 
-                    const { date, ticker, price, transactionType, quantity } = trimmedRow;
+                    const { date, ticker, transactionType, quantity } = trimmedRow;
 
                     console.log("Parsed Fields:", { date, ticker, price, transactionType, quantity });
 
