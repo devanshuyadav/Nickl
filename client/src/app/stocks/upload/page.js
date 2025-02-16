@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useState } from "react";
-import Papa, { parse } from "papaparse";
+import Papa from "papaparse";
 
 export default function UploadStockDataPage() {
     const [customFile, setCustomFile] = useState(null);
@@ -17,21 +17,21 @@ export default function UploadStockDataPage() {
         const file = event.target.files[0];
         if (fileType === "custom") {
             setCustomFile(file);
-            setUploadStatus({ ...uploadStatus, custom: "" });
+            setUploadStatus((prev) => ({ ...prev, custom: "" }));
         } else if (fileType === "nse") {
             setNseFile(file);
-            setUploadStatus({ ...uploadStatus, nse: "" });
+            setUploadStatus((prev) => ({ ...prev, nse: "" }));
         }
     };
 
     // Upload custom file's stock data to the server
     const handleCustomUpload = async () => {
         if (!customFile) {
-            setUploadStatus({ ...uploadStatus, custom: "eeehhhh File not found!" });
+            setUploadStatus((prev) => ({ ...prev, custom: "File not selected!" }));
             return;
         }
 
-        setLoading({ ...loading, custom: true });
+        setLoading((prev) => ({ ...prev, custom: true }));
         try {
             const formData = new FormData();
             formData.append("file", customFile);
@@ -41,10 +41,10 @@ export default function UploadStockDataPage() {
                 body: formData,
             });
             if (!response.ok) { throw new Error("Failed to upload custom file."); }
-            setUploadStatus({ ...uploadStatus, custom: "Sheeeshhhhh Uploaded!" });
+            setUploadStatus((prev) => ({ ...prev, custom: "Upload successful!" }));
         } catch (error) {
             console.error("Error uploading custom file:", error);
-            setUploadStatus({ ...uploadStatus, custom: `Error uploading custom file: ${error.message}` })
+            setUploadStatus((prev) => ({ ...prev, custom: `Error uploading custom file: ${error.message}` }));
         } finally {
             setLoading({ ...loading, custom: false });
         }
@@ -53,10 +53,10 @@ export default function UploadStockDataPage() {
     // Upload custom file's stock data to the server
     const handleNSEUpload = async () => {
         if (!ticker) {
-            setUploadStatus({ ...uploadStatus, nse: "eeehhhh ticker not found!" }); return;
+            setUploadStatus((prev) => ({ ...prev, nse: "Ticker not found!" })); return;
         }
         if (!nseFile) {
-            setUploadStatus({ ...uploadStatus, nse: "eeehhhh File not found!" }); return;
+            setUploadStatus((prev) => ({ ...prev, nse: "File not selected!" })); return;
         }
 
         setLoading({ ...loading, nse: true });
@@ -70,8 +70,7 @@ export default function UploadStockDataPage() {
                 const trimmedRow = Object.fromEntries(
                     Object.entries(row).map(([key, value]) => [key.trim(), value])
                 );
-                console.log("trimmedRow", trimmedRow);
-
+                console.log("Row after trimming:", JSON.stringify(trimmedRow, null, 2));
             })
 
             // Extract and validate the data
@@ -111,10 +110,10 @@ export default function UploadStockDataPage() {
                 body: JSON.stringify(payload),
             });
             if (!response.ok) { throw new Error("Failed to upload NSE file."); }
-            setUploadStatus({ ...uploadStatus, nse: "Dammmmnnn Uploaded!" });
+            setUploadStatus((prev) => ({ ...prev, nse: "Upload successful!" }));
         } catch (error) {
             console.error("Error uploading NSE file:", error);
-            setUploadStatus({ ...uploadStatus, nse: `Error uploading NSE file: ${error.message}` })
+            setUploadStatus((prev) => ({ ...prev, nse: `Error uploading NSE file: ${error.message}` }));
         } finally {
             setLoading({ ...loading, nse: false });
         }

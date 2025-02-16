@@ -68,8 +68,13 @@ export default function Page() {
             console.log(latestStock.historicalData)
 
             if (latestStock && latestStock.historicalData) {
-                const latestDate = Object.keys(latestStock.historicalData).sort().pop(); // Get the latest date
+                const latestDate = Object.keys(latestStock.historicalData)
+                    .sort((a, b) => new Date(a) - new Date(b))
+                    .pop();
+                console.log("latestDate", latestDate);
+
                 var currentPrice = latestStock.historicalData[latestDate]; // Get the latest price
+                console.log("currentPrice", currentPrice);
             } else {
                 var currentPrice = 0;
             }
