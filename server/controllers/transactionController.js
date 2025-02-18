@@ -63,6 +63,7 @@ const uploadBulkTransactions = async (req, res) => {
                     console.log("Parsed Fields:", { date, ticker, price, transactionType, quantity });
 
                     if (!date || !ticker || !price || !transactionType || !quantity) {
+                        console.error("Missing required field:", { date, ticker, price, transactionType, quantity });
                         reject(new Error("Invalid CSV format. Missing required fields."));
                     }
 
