@@ -26,6 +26,8 @@ mongoose
     })
     .catch((err) => {
         console.error("Error connecting to MongoDB:", err);
+        console.error("MongoDBURI:", process.env.MONGODBURI);
+
     });
 
 // ------ MONGODB Connection end ------

@@ -13,6 +13,7 @@ export default function Page() {
     const fetchServerMessage = async () => {
       setLoading(true);
       try {
+        console.log("Pinging server: ", process.env.NEXT_PUBLIC_SERVER)
         const response = await fetch(`${process.env.NEXT_PUBLIC_SERVER}`);
         if (!response.ok) {
           throw new Error("Failed to connect to the server.");
@@ -59,10 +60,10 @@ export default function Page() {
             </div>
           </div>
         ) : (
-          <p>
+          <div>
             <div>{`${serverMessage} ` || "No response from the server. "}</div>
             <div>{serverStatusCode}{serverStatusCode == "200" ? " ✅" : " ❌"}</div>
-          </p>
+          </div>
         )}
       </main>
     </div>
