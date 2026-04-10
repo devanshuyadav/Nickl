@@ -1,0 +1,380 @@
+/* frontend/src/components/ContractNoteUpload.css */
+
+.contract-note-upload {
+  max-width: 800px;
+  margin: 0 auto;
+  padding: 2rem;
+}
+
+.upload-header {
+  text-align: center;
+  margin-bottom: 2rem;
+}
+
+.upload-header h2 {
+  font-size: 2rem;
+  font-weight: 700;
+  color: #1a1a1a;
+  margin-bottom: 0.5rem;
+}
+
+.upload-header p {
+  color: #666;
+  font-size: 1rem;
+}
+
+/* Dropzone */
+.dropzone {
+  border: 3px dashed #cbd5e0;
+  border-radius: 12px;
+  padding: 3rem 2rem;
+  text-align: center;
+  background: #f7fafc;
+  cursor: pointer;
+  transition: all 0.3s ease;
+  min-height: 300px;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: center;
+}
+
+.dropzone:hover {
+  border-color: #667eea;
+  background: #f0f4ff;
+}
+
+.dropzone.active {
+  border-color: #667eea;
+  background: #ebf4ff;
+  transform: scale(1.02);
+}
+
+.dropzone.error {
+  border-color: #fc8181;
+  background: #fff5f5;
+}
+
+.dropzone-content {
+  width: 100%;
+}
+
+.upload-icon {
+  width: 64px;
+  height: 64px;
+  color: #667eea;
+  margin: 0 auto 1.5rem;
+}
+
+.dropzone-text {
+  font-size: 1.25rem;
+  font-weight: 600;
+  color: #2d3748;
+  margin-bottom: 0.5rem;
+}
+
+.dropzone-subtext {
+  color: #718096;
+  margin-bottom: 1.5rem;
+}
+
+.browse-btn {
+  background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+  color: white;
+  padding: 0.75rem 2rem;
+  border: none;
+  border-radius: 8px;
+  font-size: 1rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.3s ease;
+  box-shadow: 0 4px 12px rgba(102, 126, 234, 0.3);
+}
+
+.browse-btn:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 6px 16px rgba(102, 126, 234, 0.4);
+}
+
+/* Upload Progress */
+.upload-progress {
+  width: 100%;
+}
+
+.spinner {
+  width: 48px;
+  height: 48px;
+  border: 4px solid #e2e8f0;
+  border-top-color: #667eea;
+  border-radius: 50%;
+  animation: spin 1s linear infinite;
+  margin: 0 auto 1rem;
+}
+
+@keyframes spin {
+  to { transform: rotate(360deg); }
+}
+
+.progress-bar {
+  width: 100%;
+  height: 8px;
+  background: #e2e8f0;
+  border-radius: 4px;
+  overflow: hidden;
+  margin: 1rem 0;
+}
+
+.progress-fill {
+  height: 100%;
+  background: linear-gradient(90deg, #667eea 0%, #764ba2 100%);
+  transition: width 0.3s ease;
+}
+
+.progress-text {
+  font-size: 0.875rem;
+  color: #718096;
+  font-weight: 600;
+}
+
+/* File Info */
+.file-info {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  background: white;
+  padding: 1rem;
+  border-radius: 8px;
+  margin-top: 1rem;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
+}
+
+.file-name {
+  color: #2d3748;
+  font-weight: 500;
+}
+
+.file-size {
+  color: #718096;
+  font-size: 0.875rem;
+}
+
+/* Error Message */
+.error-message {
+  background: #fff5f5;
+  padding: 2rem;
+  border-radius: 8px;
+  border: 2px solid #fc8181;
+}
+
+.error-icon {
+  width: 48px;
+  height: 48px;
+  color: #f56565;
+  margin: 0 auto 1rem;
+}
+
+.error-message p {
+  color: #c53030;
+  font-weight: 500;
+  margin-bottom: 1rem;
+}
+
+.retry-btn {
+  background: #f56565;
+  color: white;
+  padding: 0.5rem 1.5rem;
+  border: none;
+  border-radius: 6px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.2s ease;
+}
+
+.retry-btn:hover {
+  background: #e53e3e;
+  transform: translateY(-1px);
+}
+
+/* Success Message */
+.success-message {
+  background: linear-gradient(135deg, #f0fff4 0%, #e6fffa 100%);
+  padding: 2rem;
+  border-radius: 12px;
+  border: 2px solid #68d391;
+  text-align: center;
+}
+
+.success-icon {
+  width: 64px;
+  height: 64px;
+  color: #48bb78;
+  margin: 0 auto 1rem;
+}
+
+.success-message h3 {
+  color: #22543d;
+  font-size: 1.5rem;
+  margin-bottom: 1.5rem;
+}
+
+.extracted-info {
+  background: white;
+  padding: 1.5rem;
+  border-radius: 8px;
+  margin-bottom: 1.5rem;
+}
+
+.info-highlight {
+  font-size: 1.125rem;
+  font-weight: 600;
+  color: #2d3748;
+  margin-bottom: 1rem;
+}
+
+.transaction-summary {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+  max-height: 200px;
+  overflow-y: auto;
+}
+
+.transaction-item {
+  display: grid;
+  grid-template-columns: 60px 1fr 100px 120px;
+  gap: 1rem;
+  align-items: center;
+  padding: 0.75rem;
+  background: #f7fafc;
+  border-radius: 6px;
+  font-size: 0.875rem;
+}
+
+.txn-type {
+  padding: 0.25rem 0.75rem;
+  border-radius: 4px;
+  font-weight: 700;
+  font-size: 0.75rem;
+  text-align: center;
+}
+
+.txn-type.buy {
+  background: #c6f6d5;
+  color: #22543d;
+}
+
+.txn-type.sell {
+  background: #fed7d7;
+  color: #742a2a;
+}
+
+.txn-script {
+  font-weight: 600;
+  color: #2d3748;
+}
+
+.txn-qty {
+  color: #718096;
+}
+
+.txn-amount {
+  font-weight: 600;
+  color: #2d3748;
+  text-align: right;
+}
+
+.upload-another-btn {
+  background: linear-gradient(135deg, #48bb78 0%, #38a169 100%);
+  color: white;
+  padding: 0.75rem 2rem;
+  border: none;
+  border-radius: 8px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.3s ease;
+  box-shadow: 0 4px 12px rgba(72, 187, 120, 0.3);
+}
+
+.upload-another-btn:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 6px 16px rgba(72, 187, 120, 0.4);
+}
+
+/* Upload Tips */
+.upload-tips {
+  margin-top: 2rem;
+  padding: 1.5rem;
+  background: #fffaf0;
+  border-radius: 8px;
+  border-left: 4px solid #ed8936;
+}
+
+.upload-tips h4 {
+  color: #744210;
+  margin-bottom: 1rem;
+  font-size: 1rem;
+}
+
+.upload-tips ul {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+}
+
+.upload-tips li {
+  color: #744210;
+  margin-bottom: 0.5rem;
+  padding-left: 1.5rem;
+  position: relative;
+}
+
+.upload-tips li:before {
+  content: "•";
+  position: absolute;
+  left: 0;
+  color: #ed8936;
+  font-weight: bold;
+}
+
+/* Responsive */
+@media (max-width: 768px) {
+  .contract-note-upload {
+    padding: 1rem;
+  }
+
+  .dropzone {
+    padding: 2rem 1rem;
+    min-height: 250px;
+  }
+
+  .transaction-item {
+    grid-template-columns: 1fr;
+    text-align: center;
+    gap: 0.5rem;
+  }
+
+  .txn-amount {
+    text-align: center;
+  }
+
+  .upload-header h2 {
+    font-size: 1.5rem;
+  }
+}
+
+/* Animations */
+@keyframes slideIn {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.success-message,
+.error-message {
+  animation: slideIn 0.3s ease-out;
+}

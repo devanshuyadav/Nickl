@@ -15,3 +15,4 @@ const historicalStockSchema = new mongoose.Schema({
 }, { timestamps: true });
 
 module.exports = mongoose.model("StockData", historicalStockSchema);
+// module.exports = mongoose.models.StockData || mongoose.model("StockData", historicalStockSchema);

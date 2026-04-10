@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { useState } from "react";
+import ContractNoteUpload from '../../components/ContractNoteUpload';
 
 export default function UploadTransactionsPage() {
     const [transactionFile, setTransactionFile] = useState(null);
@@ -97,6 +98,37 @@ export default function UploadTransactionsPage() {
                                 </p>
                             </caption>
                             <tbody>
+                                {/* Experimental File Upload */}
+                                <tr className="bg-zinc-50 border-b dark:bg-zinc-800 dark:border-zinc-700 hover:bg-zinc-50 dark:hover:bg-zinc-700">
+                                    <td className="px-6 py-4 font-medium text-gray-900 whitespace-nowrap dark:text-white">
+                                        Transactions File upload
+                                    </td>
+                                    <td className="px-6 py-4 text">
+                                        {/* <input type="file" accept=".csv" className="mb-4 outline-none rounded px-4 py-2 bg-zinc-50 dark:bg-zinc-900 placeholder:text-zinc-400 placeholder:dark:text-zinc-800" onChange={handleFileChange} /> */}
+                                        <ContractNoteUpload
+                                            onUploadSuccess={(data) => {
+                                                console.log('Upload successful:', data);
+                                                // Refresh your portfolio/transactions
+                                                refreshPortfolio();
+                                            }}
+                                            onUploadError={(error) => {
+                                                console.error('Upload error:', error);
+                                            }}
+                                        />
+                                    </td>
+                                    <td className="px-6 py-4">
+                                        <button onClick={handleUpload}
+                                            className={`px-4 py-2 bg-green-500 text-white rounded ${loading ? "opacity-50 cursor-not-allowed" : ""}`}
+                                            disabled={loading}
+                                        >
+                                            {loading ? "Uploading..." : "Upload"}
+                                        </button></td>
+                                    <td className="px-6 py-4">
+                                        {uploadStatus && (
+                                            <p className="mt-4 text-center text-sm text-gray-700">{uploadStatus}</p>
+                                        )}
+                                    </td>
+                                </tr>
                                 {/* Custom File Upload */}
                                 <tr className="bg-zinc-50 border-b dark:bg-zinc-800 dark:border-zinc-700 hover:bg-zinc-50 dark:hover:bg-zinc-700">
                                     <td className="px-6 py-4 font-medium text-gray-900 whitespace-nowrap dark:text-white">
