@@ -7,7 +7,8 @@ const multer = require('multer');
 const path = require('path');
 const fs = require('fs').promises;
 const { parseContractNote } = require('../services/pdfParser');
-const Transaction = require('../models/Transaction');
+const Transaction = require('../models/transaction');
+// const Transaction = mongoose.models.Transaction || require('../transaction');
 const Portfolio = require('../models/Portfolio');
 
 // Configure multer for PDF file upload
@@ -55,7 +56,7 @@ router.post('/upload', upload.single('contractNote'), async (req, res) => {
     const extractedData = await parseContractNote(filePath);
 
     if (!extractedData.transactions || extractedData.transactions.length === 0) {
-      return res.status(400).json({ 
+      return res.status(400).json({
         error: 'No transactions found in contract note',
         message: 'Please ensure the PDF is a valid Groww contract note'
       });
@@ -63,7 +64,7 @@ router.post('/upload', upload.single('contractNote'), async (req, res) => {
 
     // Save transactions to database
     const savedTransactions = [];
-    
+
     for (const txn of extractedData.transactions) {
       const transaction = new Transaction({
         userId,
@@ -103,15 +104,15 @@ router.post('/upload', upload.single('contractNote'), async (req, res) => {
 
   } catch (error) {
     console.error('Contract note upload error:', error);
-    
+
     // Clean up uploaded file on error
     if (req.file) {
       await fs.unlink(req.file.path).catch(console.error);
     }
 
-    res.status(500).json({ 
+    res.status(500).json({
       error: 'Failed to process contract note',
-      message: error.message 
+      message: error.message
     });
   }
 });
@@ -122,7 +123,7 @@ router.post('/upload', upload.single('contractNote'), async (req, res) => {
 router.get('/', async (req, res) => {
   try {
     const userId = req.user.id;
-    
+
     const transactions = await Transaction.find({ userId })
       .select('contractNoteFile date scriptName type quantity netAmount')
       .sort({ date: -1 });
@@ -211,8 +212,8 @@ async function updatePortfolio(userId, transactions) {
       portfolio.totalInvestment -= txn.netAmount;
     }
 
-    portfolio.averagePrice = portfolio.totalQuantity > 0 
-      ? portfolio.totalInvestment / portfolio.totalQuantity 
+    portfolio.averagePrice = portfolio.totalQuantity > 0
+      ? portfolio.totalInvestment / portfolio.totalQuantity
       : 0;
 
     await portfolio.save();
