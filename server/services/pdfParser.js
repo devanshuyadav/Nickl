@@ -1,288 +1,398 @@
 // backend/services/pdfParser.js
-// Service for parsing Groww contract note PDFs
+// IMPROVED VERSION - Based on actual Groww contract note structure
+// Optimized for the format shown in screenshots
 
 const pdf = require('pdf-parse');
 const fs = require('fs').promises;
 
 /**
  * Parse Groww contract note PDF and extract transaction details
+ * Based on actual Groww format (Feb 2026)
  * @param {string} pdfPath - Path to the PDF file
  * @returns {Object} Extracted transaction data
  */
-async function parseContractNote(pdfPath) {
+const qpdf = require('node-qpdf2');
+
+async function parseContractNote(pdfPath, password) {
+    // 1. Decrypt the PDF
+    const decryptedPath = pdfPath.replace('.pdf', '_temp.pdf');
+    const options = { password: password };
+
     try {
-        const dataBuffer = await fs.readFile(pdfPath);
-        const pdfData = await pdf(dataBuffer);
-        const text = pdfData.text;
+        await qpdf.decrypt(pdfPath, options, decryptedPath);
+        const dataBuffer = fs.readFileSync(decryptedPath);
+        const data = await pdf(dataBuffer);
 
-        // Extract basic info
-        const tradeDate = extractTradeDate(text);
-        const orderType = extractOrderType(text);
-        const broker = extractBroker(text);
+        // Cleanup temp file
+        fs.unlinkSync(decryptedPath);
 
-        // Extract transactions from text
-        const transactions = extractTransactions(text, tradeDate, orderType);
+        // 2. Extract Data (Regex logic based on Groww layout)
+        const text = data.text;
+        const transactions = [];
+
+        // Groww specific regex: Targets the table rows
+        // Note: This regex is an example and might need tuning based on the exact PDF text dump
+        const txnRegex = /([A-Z&\s]+)\s+(INE[A-Z0-9]+)\s+(BUY|SELL)\s+(\d+)\s+([\d.]+)/g;
+        let match;
+
+        while ((match = txnRegex.exec(text)) !== null) {
+            transactions.push({
+                script_name: match[1].trim(),
+                isin: match[2],
+                type: match[3],
+                quantity: parseInt(match[4]),
+                price: parseFloat(match[5]),
+                amount: parseInt(match[4]) * parseFloat(match[5])
+            });
+        }
 
         return {
-            broker,
-            tradeDate,
-            orderType,
             transactions,
-            totalTransactions: transactions.length
+            totalTransactions: transactions.length,
+            tradeDate: new Date(), // Logic to extract actual date from text
         };
-
-    } catch (error) {
-        console.error('PDF parsing error:', error);
-        throw new Error(`Failed to parse contract note: ${error.message}`);
+    } catch (err) {
+        throw new Error("Decryption failed. Check your PAN/Password.");
     }
 }
-
 /**
  * Extract trade date from contract note
+ * Format in Groww: "Trade Date    04-02-2026"
  */
 function extractTradeDate(text) {
-    // Try multiple date patterns
+    // Try multiple patterns
     const patterns = [
-        /Trade Date[:\s]+(\d{2}[-\/]\w{3}[-\/]\d{4})/i,
-        /Date[:\s]+(\d{2}[-\/]\d{2}[-\/]\d{4})/i,
-        /(\d{2}[-\/]\w{3}[-\/]\d{4})/
+        /Trade Date\s+(\d{2}-\d{2}-\d{4})/i,
+        /Trade Date:\s+(\d{2}-\d{2}-\d{4})/i,
+        /DATE:\s+(\d{2}-\d{2}-\d{4})/i,
     ];
 
     for (const pattern of patterns) {
         const match = text.match(pattern);
         if (match) {
-            return parseDate(match[1]);
+            return parseGrowwDate(match[1]);
         }
     }
 
-    return new Date(); // Fallback to current date
+    console.warn('Trade date not found, using current date');
+    return new Date();
 }
 
 /**
- * Extract order type (Buy/Sell)
+ * Parse Groww date format (DD-MM-YYYY) to Date object
  */
-function extractOrderType(text) {
-    if (/\b(Buy|BUY|Purchase)\b/i.test(text)) {
-        return 'BUY';
-    } else if (/\b(Sell|SELL|Sale)\b/i.test(text)) {
-        return 'SELL';
+function parseGrowwDate(dateStr) {
+    const parts = dateStr.split('-');
+    if (parts.length === 3) {
+        const day = parseInt(parts[0]);
+        const month = parseInt(parts[1]) - 1; // Month is 0-indexed
+        const year = parseInt(parts[2]);
+        return new Date(year, month, day);
     }
-    return 'BUY'; // Default
+    return new Date();
 }
 
 /**
- * Extract broker name
+ * Extract transactions from EQUITY table (Page 1)
+ * Table has columns: ISIN | Security Name/Symbol | Quantity | WAP per Share | Brokerage per Share | etc.
  */
-function extractBroker(text) {
-    if (/groww/i.test(text)) return 'Groww';
-    if (/zerodha/i.test(text)) return 'Zerodha';
-    if (/upstox/i.test(text)) return 'Upstox';
-    return 'Unknown';
-}
-
-/**
- * Extract transaction details from text
- */
-function extractTransactions(text, defaultDate, defaultType) {
+function extractEquityTransactions(text) {
     const transactions = [];
 
-    // Split into lines for processing
-    const lines = text.split('\n').map(line => line.trim());
+    // Find EQUITY section
+    const equityMatch = text.match(/EQUITY([\s\S]*?)(?:Description|DATE:|Annexure)/i);
+    if (!equityMatch) {
+        console.warn('EQUITY section not found');
+        return transactions;
+    }
 
-    // Look for table-like structures
-    let currentTransaction = null;
-    let inTransactionSection = false;
+    const equitySection = equityMatch[1];
+
+    // Pattern to match transaction rows
+    // Format: ISIN | Security Name | Quantity | Price | Brokerage | ...
+    const lines = equitySection.split('\n');
 
     for (let i = 0; i < lines.length; i++) {
-        const line = lines[i];
+        const line = lines[i].trim();
 
-        // Skip empty lines
-        if (!line) continue;
+        // Match ISIN pattern (starts with INE or INF)
+        if (/^(INE|INF)[A-Z0-9]+/.test(line)) {
+            const isinMatch = line.match(/^([A-Z0-9]+)\s+(.+)/);
+            if (isinMatch) {
+                const isin = isinMatch[1];
+                const restOfLine = isinMatch[2];
 
-        // Detect transaction section
-        if (/script|security|symbol|stock/i.test(line) && /quantity|qty/i.test(line)) {
-            inTransactionSection = true;
-            continue;
-        }
+                // Extract security name and numbers
+                // Looking for pattern: "SECURITY NAME 50 171.65 0.1717 171.82 -8591.08"
+                const dataMatch = restOfLine.match(/^(.+?)\s+(\d+)\s+([\d.]+)\s+([\d.]+)\s+([\d.]+)\s+(-?[\d.]+)/);
 
-        // Try to extract transaction data
-        if (inTransactionSection) {
-            // Pattern: Script name followed by numbers
-            const scriptMatch = line.match(/^([A-Z&]+)\s+/);
+                if (dataMatch) {
+                    const securityName = dataMatch[1].trim();
+                    const quantity = parseInt(dataMatch[2]);
+                    const price = parseFloat(dataMatch[3]);
+                    const brokeragePerShare = parseFloat(dataMatch[4]);
+                    const netAmount = Math.abs(parseFloat(dataMatch[6]));
 
-            if (scriptMatch) {
-                const scriptName = scriptMatch[1];
+                    transactions.push({
+                        isin,
+                        securityName,
+                        quantity,
+                        price,
+                        brokeragePerShare,
+                        amount: quantity * price,
+                        netAmount
+                    });
 
-                // Extract numbers from this line and next few lines
-                const numbers = extractNumbersFromLines(lines.slice(i, i + 5));
-
-                if (numbers.length >= 2) { // At least quantity and price
-                    currentTransaction = {
-                        script_name: scriptName,
-                        date: defaultDate,
-                        type: defaultType,
-                        quantity: numbers[0] || 0,
-                        price: numbers[1] || 0,
-                        amount: numbers[2] || (numbers[0] * numbers[1]),
-                        brokerage: numbers[3] || 0,
-                        stt: numbers[4] || 0,
-                        exchange_charges: numbers[5] || 0,
-                        gst: numbers[6] || 0,
-                        sebi_charges: numbers[7] || 0,
-                        stamp_duty: numbers[8] || 0,
-                        total_charges: 0,
-                        net_amount: 0
-                    };
-
-                    // Calculate totals
-                    currentTransaction.total_charges =
-                        currentTransaction.brokerage +
-                        currentTransaction.stt +
-                        currentTransaction.exchange_charges +
-                        currentTransaction.gst +
-                        currentTransaction.sebi_charges +
-                        currentTransaction.stamp_duty;
-
-                    if (defaultType === 'BUY') {
-                        currentTransaction.net_amount =
-                            currentTransaction.amount + currentTransaction.total_charges;
-                    } else {
-                        currentTransaction.net_amount =
-                            currentTransaction.amount - currentTransaction.total_charges;
-                    }
-
-                    transactions.push(currentTransaction);
+                    console.log(`Found equity transaction: ${securityName} - ${quantity} @ ${price}`);
                 }
             }
         }
-
-        // Alternative parsing: Look for specific patterns
-        const rowPattern = parseTableRow(line);
-        if (rowPattern) {
-            transactions.push({
-                ...rowPattern,
-                date: defaultDate,
-                type: defaultType
-            });
-        }
-    }
-
-    // Fallback: Extract from structured patterns
-    if (transactions.length === 0) {
-        const fallbackTransactions = extractUsingPatterns(text, defaultDate, defaultType);
-        transactions.push(...fallbackTransactions);
     }
 
     return transactions;
 }
 
 /**
- * Extract numbers from multiple lines
+ * Extract detailed order info from Annexure A (Page 3)
+ * This has the Buy(B)/Sell(S) indicator and order timestamps
  */
-function extractNumbersFromLines(lines) {
-    const numbers = [];
-    const combined = lines.join(' ');
+function extractAnnexureA(text) {
+    const orders = [];
 
-    // Match numbers (including decimals and commas)
-    const numberMatches = combined.match(/\b\d{1,3}(?:,\d{3})*(?:\.\d{2})?\b/g);
-
-    if (numberMatches) {
-        numbers.push(...numberMatches.map(n => parseFloat(n.replace(/,/g, ''))));
+    // Find Annexure A section
+    const annexureMatch = text.match(/Annexure A([\s\S]*?)$/i);
+    if (!annexureMatch) {
+        console.warn('Annexure A section not found');
+        return orders;
     }
 
-    return numbers;
+    const annexureSection = annexureMatch[1];
+    const lines = annexureSection.split('\n');
+
+    for (const line of lines) {
+        // Look for lines with order numbers (pattern: 11000000...)
+        // Format: OrderNo | OrderTime | TradeNo | TradeTime | Security | Exchange | B/S | Qty | Price
+        const orderMatch = line.match(/(\d{16})\s+([\d:]+)\s+(\d+)\s+([\d:]+)\s+(.+?)\s+(NSE|BSE)\s+(B|S)\s+(\d+)\s+([\d.]+)\s+([\d.]+)\s+(-?[\d.]+)/);
+
+        if (orderMatch) {
+            const orderNo = orderMatch[1];
+            const orderTime = orderMatch[2];
+            const tradeNo = orderMatch[3];
+            const tradeTime = orderMatch[4];
+            const security = orderMatch[5].trim();
+            const exchange = orderMatch[6];
+            const buySell = orderMatch[7];
+            const quantity = parseInt(orderMatch[8]);
+            const grossPrice = parseFloat(orderMatch[9]);
+            const netPrice = parseFloat(orderMatch[10]);
+            const netTotal = Math.abs(parseFloat(orderMatch[11]));
+
+            orders.push({
+                orderNo,
+                orderTime,
+                tradeNo,
+                tradeTime,
+                security,
+                exchange,
+                type: buySell === 'B' ? 'BUY' : 'SELL',
+                quantity,
+                grossPrice,
+                netPrice,
+                netTotal
+            });
+
+            console.log(`Found order: ${security} - ${buySell} ${quantity} @ ${grossPrice}`);
+        }
+
+        // Also look for ISIN totals
+        // Format: "Total    INE242A01010    50    -8582.50"
+        const totalMatch = line.match(/Total\s+([A-Z0-9]+)\s+(\d+)\s+(-?[\d.]+)/);
+        if (totalMatch) {
+            const isin = totalMatch[1];
+            const quantity = parseInt(totalMatch[2]);
+            const total = Math.abs(parseFloat(totalMatch[3]));
+
+            // Associate this ISIN with the last order
+            if (orders.length > 0) {
+                orders[orders.length - 1].isin = isin;
+            }
+        }
+    }
+
+    return orders;
 }
 
 /**
- * Parse a single table row
+ * Extract charges from Page 2
+ * All individual charges are listed here
  */
-function parseTableRow(line) {
-    // Pattern: SYMBOL QTY PRICE AMOUNT etc.
-    const pattern = /^([A-Z&]+)\s+(\d+)\s+([\d,\.]+)\s+([\d,\.]+)/;
-    const match = line.match(pattern);
+function extractCharges(text) {
+    const charges = {
+        brokerage: 0,
+        stt: 0,
+        exchangeCharges: 0,
+        gst: 0,
+        sebiCharges: 0,
+        stampDuty: 0,
+        ipftCharges: 0,
+        totalCharges: 0,
+        netAmount: 0
+    };
 
-    if (match) {
-        return {
-            script_name: match[1],
-            quantity: parseInt(match[2]),
-            price: parseFloat(match[3].replace(/,/g, '')),
-            amount: parseFloat(match[4].replace(/,/g, '')),
-            brokerage: 0,
-            stt: 0,
-            exchange_charges: 0,
-            gst: 0,
-            sebi_charges: 0,
-            stamp_duty: 0,
-            total_charges: 0,
-            net_amount: parseFloat(match[4].replace(/,/g, ''))
-        };
+    // Extract each charge type
+    // Brokerage: "Taxable Value of Supply (Brokerage)    -13.90"
+    const brokerageMatch = text.match(/Taxable Value of Supply.*?Brokerage\)?\s+(-?[\d.]+)/i);
+    if (brokerageMatch) {
+        charges.brokerage = Math.abs(parseFloat(brokerageMatch[1]));
     }
 
-    return null;
+    // STT: "Securities Transaction Tax    -9.00"
+    const sttMatch = text.match(/Securities Transaction Tax\s+(-?[\d.]+)/i);
+    if (sttMatch) {
+        charges.stt = Math.abs(parseFloat(sttMatch[1]));
+    }
+
+    // Exchange Charges
+    const exchangeMatch = text.match(/Exchange Transaction Charges\s+(-?[\d.]+)/i);
+    if (exchangeMatch) {
+        charges.exchangeCharges = Math.abs(parseFloat(exchangeMatch[1]));
+    }
+
+    // GST (IGST or CGST+SGST)
+    const igstMatch = text.match(/IGST.*?\s+(-?[\d.]+)/i);
+    if (igstMatch) {
+        charges.gst = Math.abs(parseFloat(igstMatch[1]));
+    } else {
+        // Try CGST + SGST
+        const cgstMatch = text.match(/CGST.*?\s+(-?[\d.]+)/i);
+        const sgstMatch = text.match(/SGST.*?\s+(-?[\d.]+)/i);
+        if (cgstMatch && sgstMatch) {
+            charges.gst = Math.abs(parseFloat(cgstMatch[1])) + Math.abs(parseFloat(sgstMatch[1]));
+        }
+    }
+
+    // SEBI Turnover Fees
+    const sebiMatch = text.match(/SEBI Turnover Fees\s+(-?[\d.]+)/i);
+    if (sebiMatch) {
+        charges.sebiCharges = Math.abs(parseFloat(sebiMatch[1]));
+    }
+
+    // Stamp Duty
+    const stampMatch = text.match(/Stamp Duty\s+(-?[\d.]+)/i);
+    if (stampMatch) {
+        charges.stampDuty = Math.abs(parseFloat(stampMatch[1]));
+    }
+
+    // IPFT Charges
+    const ipftMatch = text.match(/IPFT Charges\s+(-?[\d.]+)/i);
+    if (ipftMatch) {
+        charges.ipftCharges = Math.abs(parseFloat(ipftMatch[1]));
+    }
+
+    // Net Amount Receivable/Payable
+    const netMatch = text.match(/Net Amount (?:Receivable|Payable).*?Client\s+(-?[\d.]+)/i);
+    if (netMatch) {
+        charges.netAmount = Math.abs(parseFloat(netMatch[1]));
+    }
+
+    // Calculate total charges
+    charges.totalCharges = charges.brokerage + charges.stt + charges.exchangeCharges +
+        charges.gst + charges.sebiCharges + charges.stampDuty + charges.ipftCharges;
+
+    console.log('Extracted charges:', charges);
+
+    return charges;
 }
 
 /**
- * Extract using specific regex patterns
+ * Merge transaction data from different sections
+ * Combines equity table, annexure A orders, and charges
  */
-function extractUsingPatterns(text, defaultDate, defaultType) {
+function mergeTransactionData(equityTransactions, detailedOrders, charges, tradeDate) {
     const transactions = [];
 
-    // Pattern for common contract note formats
-    const transactionPattern = /([A-Z&]+).*?(\d+).*?([\d,]+\.?\d*)/g;
-    let match;
+    // If we have detailed orders from Annexure A, use those as primary source
+    if (detailedOrders.length > 0) {
+        for (const order of detailedOrders) {
+            // Find matching equity transaction by security name or ISIN
+            const equityMatch = equityTransactions.find(eq =>
+                eq.isin === order.isin ||
+                eq.securityName.toLowerCase().includes(order.security.toLowerCase().substring(0, 10))
+            );
 
-    while ((match = transactionPattern.exec(text)) !== null) {
-        const scriptName = match[1];
-        const quantity = parseInt(match[2]);
-        const price = parseFloat(match[3].replace(/,/g, ''));
+            // Proportionally allocate charges based on transaction value
+            const transactionRatio = order.netTotal / charges.netAmount;
 
-        if (quantity > 0 && price > 0) {
-            transactions.push({
-                script_name: scriptName,
-                date: defaultDate,
-                type: defaultType,
-                quantity,
-                price,
-                amount: quantity * price,
-                brokerage: 0,
-                stt: 0,
-                exchange_charges: 0,
-                gst: 0,
-                sebi_charges: 0,
-                stamp_duty: 0,
+            const transaction = {
+                date: tradeDate,
+                type: order.type,
+                script_name: order.security,
+                isin: order.isin || equityMatch?.isin || '',
+                quantity: order.quantity,
+                price: order.grossPrice,
+                amount: order.netTotal,
+
+                // Proportional charges
+                brokerage: parseFloat((charges.brokerage * transactionRatio).toFixed(2)),
+                stt: parseFloat((charges.stt * transactionRatio).toFixed(2)),
+                exchange_charges: parseFloat((charges.exchangeCharges * transactionRatio).toFixed(2)),
+                gst: parseFloat((charges.gst * transactionRatio).toFixed(2)),
+                sebi_charges: parseFloat((charges.sebiCharges * transactionRatio).toFixed(2)),
+                stamp_duty: parseFloat((charges.stampDuty * transactionRatio).toFixed(2)),
+
+                total_charges: 0, // Will be calculated
+                net_amount: 0 // Will be calculated
+            };
+
+            // Calculate total charges for this transaction
+            transaction.total_charges = transaction.brokerage + transaction.stt +
+                transaction.exchange_charges + transaction.gst +
+                transaction.sebi_charges + transaction.stamp_duty;
+
+            // Calculate net amount
+            if (transaction.type === 'BUY') {
+                transaction.net_amount = transaction.amount + transaction.total_charges;
+            } else {
+                transaction.net_amount = transaction.amount - transaction.total_charges;
+            }
+
+            transactions.push(transaction);
+        }
+    }
+    // Fallback: use equity transactions if no annexure data
+    else if (equityTransactions.length > 0) {
+        for (const eq of equityTransactions) {
+            const transactionRatio = eq.netAmount / charges.netAmount;
+
+            const transaction = {
+                date: tradeDate,
+                type: 'BUY', // Assume BUY if not specified (from context in screenshots)
+                script_name: eq.securityName,
+                isin: eq.isin,
+                quantity: eq.quantity,
+                price: eq.price,
+                amount: eq.amount,
+
+                brokerage: parseFloat((charges.brokerage * transactionRatio).toFixed(2)),
+                stt: parseFloat((charges.stt * transactionRatio).toFixed(2)),
+                exchange_charges: parseFloat((charges.exchangeCharges * transactionRatio).toFixed(2)),
+                gst: parseFloat((charges.gst * transactionRatio).toFixed(2)),
+                sebi_charges: parseFloat((charges.sebiCharges * transactionRatio).toFixed(2)),
+                stamp_duty: parseFloat((charges.stampDuty * transactionRatio).toFixed(2)),
+
                 total_charges: 0,
-                net_amount: quantity * price
-            });
+                net_amount: eq.netAmount
+            };
+
+            transaction.total_charges = transaction.brokerage + transaction.stt +
+                transaction.exchange_charges + transaction.gst +
+                transaction.sebi_charges + transaction.stamp_duty;
+
+            transactions.push(transaction);
         }
     }
 
     return transactions;
-}
-
-/**
- * Parse date string to Date object
- */
-function parseDate(dateStr) {
-    try {
-        // Handle DD-MMM-YYYY format
-        const parts = dateStr.split(/[-\/]/);
-        if (parts.length === 3) {
-            const monthMap = {
-                'Jan': 0, 'Feb': 1, 'Mar': 2, 'Apr': 3, 'May': 4, 'Jun': 5,
-                'Jul': 6, 'Aug': 7, 'Sep': 8, 'Oct': 9, 'Nov': 10, 'Dec': 11
-            };
-
-            const day = parseInt(parts[0]);
-            const month = monthMap[parts[1]] !== undefined ? monthMap[parts[1]] : parseInt(parts[1]) - 1;
-            const year = parseInt(parts[2]);
-
-            return new Date(year, month, day);
-        }
-
-        return new Date(dateStr);
-    } catch (error) {
-        return new Date();
-    }
 }
 
 /**
